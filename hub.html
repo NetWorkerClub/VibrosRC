@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>html,body{background:#05030a;color-scheme:dark}</style><link rel="stylesheet" href="fonts.css"><style>*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%}html,body{margin:0}</style><script defer src="lc-1086.js"></script></head><body><title>Выброс — лаборатория</title>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>html,body{background:#05030a;color-scheme:dark}</style><link rel="stylesheet" href="fonts.css"><style>*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%}html,body{margin:0}</style><script defer src="lc-1087.js"></script></head><body><title>Выброс — лаборатория</title>
 
 
 <style>
@@ -788,7 +788,7 @@ function NODEBTN(){const n=[0,1,2,3,4,5,6,7,8].filter(DONE).length;let seen={};t
   const b=(k,t,sub)=>`<button class="sbtn" data-node="${k}"><span>${t}${seen[k]?'':' <span class="new">новое</span>'}</span><small>${sub}</small></button>`;
   return (n>=3?b(1,'Узел 1 · Вспышка','журнал записей 08.03'):'<div class="note">Узел 1 откроется после трёх пройденных историй.</div>')+b(2,'Узел 2 · За минуту до','камеры наблюдения')}
 function NODEGATE(){const n=[0,1,2,3,4,5,6,7,8].filter(DONE).length;let s1=0,s2=0;try{s1=localStorage.getItem('sboi_node1');s2=localStorage.getItem('sboi_node2')}catch(e){}
-  const g=(k,t,sub)=>`<div class="note" style="padding:6px 0 12px">${t}</div><button class="sbtn" data-node="${k}"><span>${sub} <span class="new">новое</span></span><small>сначала узел</small></button>`;
+  const g=(k,t,sub)=>`<div class="note" style="padding:6px 0 12px">${t}</div>`;
   if(n>=3&&!s1)return g(1,'Портал не пускает дальше. В серверной за дверью ожил регистратор: он восстановил журнал записей той ночи — прослушайте его, прежде чем идти в следующий мир.','Узел 1 · Вспышка')+'<button class="sbtn" data-z="room2" style="margin-top:8px"><span>Пройти в серверную</span><small>дверь слева</small></button>';
   if(n>=6&&!s2)return g(2,'Портал снова заблокирован. В серверной включились мониторы: записи камер за 23:40 восстановлены — сначала посмотрите их.','Узел 2 · За минуту до')+'<button class="sbtn" data-z="room2" style="margin-top:8px"><span>Пройти в серверную</span><small>дверь слева</small></button>';return ''}
 function openNode(k){if(parent!==window){try{parent.postMessage('sboi:node'+k,'*');return}catch(e){}}$('viewer').classList.add('nodev');try{parent.postMessage('sboi:node-open','*')}catch(e){}$('sheet').style.visibility='hidden';$('vT').textContent=k==1?'Узел 1 · Вспышка':'Узел 2 · За минуту до';$('vS').textContent='Лаборатория · 08.03, 23:41';$('vBody').innerHTML='';const f=document.createElement('iframe');f.title='Узел';f.allow='autoplay; fullscreen';f.src='node.html#n'+k;$('vBody').appendChild(f);close();$('viewer').classList.add('on')}
@@ -797,7 +797,7 @@ addEventListener('message',e=>{if(e.data==='sboi:node-close'){$('viewer').classL
 function body(id){
   const s=sel[id];
   if(id==='portal'&&NODEGATE())return NODEGATE();
-  if(id==='portal')return '<div class="cards">'+STORIES.map((s,i)=>`<button class="story" data-s="${i}"><img src="${s[2]}" alt=""><b>${esc(s[0])}</b><i>${esc(s[1])}</i><em>${esc(s[3])}</em></button>`).join('')+'</div>'+NODEBTN();
+  if(id==='portal')return '<div class="cards">'+STORIES.map((s,i)=>`<button class="story" data-s="${i}"><img src="${s[2]}" alt=""><b>${esc(s[0])}</b><i>${esc(s[1])}</i><em>${esc(s[3])}</em></button>`).join('')+'</div>';
   if(id==='ties'){
     const one=i=>CAST[i]?CAST[i].map(relRow).join(''):empty(i);
     const h=s==='all'?Object.keys(CAST).map(i=>`<div class="grp">${esc(STORIES[i][0])} · ${esc(STORIES[i][1])}</div>`+one(+i)).join(''):one(s);
