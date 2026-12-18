@@ -145,7 +145,7 @@ button[data-fs]:disabled{opacity:.45;cursor:default}
   <div class="scrim"></div>
 
   <div class="top">
-    <span class="chip" id="ver">v1.0.87</span>
+    <span class="chip" id="ver">v1.0.88</span>
     <span class="chip" id="prof">…</span>
   </div>
 
@@ -368,7 +368,8 @@ function stepName(p){return /\.woff/.test(p)?'Шрифты':/\.(html|json|webman
 /* ---------- music: start theme loops seamlessly, worlds switch every 8 beats, flash on the drops; hub theme in the lab ---------- */
 const TR={start:{src:'music-start.mp3',ls:3.515828,le:38.459819,beat:0.546,b0:0.2409,sync:true},hub:{src:'music-hub.mp3',ls:85.688934,le:106.107914}};
 let actx=null,mGain=null,mNode=null,mWant=null,lastBeat=-1,silEl=null;
-function mVol(){let v=70;try{if(ST&&ST.mus!=null)v=ST.mus}catch(e){}return Math.pow(v/100,2)}
+let lcDuckOwner88=null;window.lcDuck88=(on,owner)=>{if(on){lcDuckOwner88=owner}else if(lcDuckOwner88===owner){lcDuckOwner88=null}else return;if(mGain&&actx){let t=actx.currentTime;mGain.gain.cancelScheduledValues(t);mGain.gain.setValueAtTime(mGain.gain.value,t);mGain.gain.linearRampToValueAtTime(mVol(),t+(on?.7:1.2))}};
+function mVol(){let v=70;try{if(ST&&ST.mus!=null)v=ST.mus}catch(e){}return Math.pow(v/100,2)*(lcDuckOwner88?.5:1)}
 function mInit(){if(actx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   try{actx=new AC()}catch(e){return}mGain=actx.createGain();mGain.gain.value=mVol();mGain.connect(actx.destination);mLoad('start')}
@@ -376,12 +377,12 @@ function mLoad(k){const t=TR[k];if(!t.p)t.p=fetch(t.src).then(r=>r.arrayBuffer()
 function silOn(){try{if(!silEl){silEl=new Audio('data:audio/wav;'+'base64,UklGRkwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSgAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA');silEl.loop=true;silEl.setAttribute('playsinline','')}silEl.play().catch(()=>{})}catch(e){}}
 function silOff(){try{silEl&&silEl.pause()}catch(e){}}
 function mFade(){if(!mNode)return;const n=mNode,t=actx.currentTime;n.g.gain.cancelScheduledValues(t);n.g.gain.setValueAtTime(n.g.gain.value,t);n.g.gain.linearRampToValueAtTime(0,t+1);setTimeout(()=>{try{n.s.stop()}catch(e){}},1150);mNode=null}
-function mPlay(k){mWant=k;mInit();if(!actx)return;silOn();if(actx.state!=='running'&&actx.resume)actx.resume();if(mNode&&mNode.k===k)return;
+function mPlay(k){if(k!=='hub'&&lcDuckOwner88)window.lcDuck88(false,lcDuckOwner88);mWant=k;mInit();if(!actx)return;silOn();if(actx.state!=='running'&&actx.resume)actx.resume();if(mNode&&mNode.k===k)return;
   mLoad(k).then(()=>{if(mWant!==k||(mNode&&mNode.k===k))return;mFade();const t=TR[k];
     const s=actx.createBufferSource();s.buffer=t.buf;s.loop=true;s.loopStart=t.ls;s.loopEnd=t.le;const g=actx.createGain();s.connect(g);g.connect(mGain);
     const now=actx.currentTime,off=(k==='hub'&&t.played)?t.ls:0;t.played=true;g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(1,now+1.5);
     s.start(now+0.05,off);mNode={k,s,g,t0:now+0.05-off};lastBeat=-1}).catch(()=>{})}
-function mStop(){mWant=null;if(actx)mFade();silOff()}
+function mStop(){if(lcDuckOwner88)window.lcDuck88(false,lcDuckOwner88);mWant=null;if(actx)mFade();silOff()}
 function mSetVol(){if(mGain&&actx)mGain.gain.setTargetAtTime(mVol(),actx.currentTime,0.08)}
 function mSync(){return !!(mNode&&TR[mNode.k].sync)}
 function drop(){setTimeout(()=>{burst(8);if(!reduce)flash.animate([{opacity:0},{opacity:1,offset:.15},{opacity:0}],{duration:1100,easing:'ease-out'})},240)}
