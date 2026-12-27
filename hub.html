@@ -853,9 +853,28 @@ document.addEventListener('click',e=>{
 /* portal: lab-tinted body + violet core, lightning */
 const pc=$('portal'),bc=$('bolts');const imB=new Image(),imC=new Image();
 imB.src='849b9b425cdb.webp';imC.src='2ee9df048424.webp';
-let q=1,pw=0,ph=0;
+function graphicsMode(value){
+ if(['высокое','стандартное','экономное'].includes(value))return value;
+ const mem=navigator.deviceMemory||0,cores=navigator.hardwareConcurrency||0;
+ if((mem&&mem<=2)||(cores&&cores<=4))return 'экономное';
+ if((mem&&mem<=4)||(cores&&cores<=6)||(!cores&&!mem))return 'стандартное';
+ return 'высокое';
+}
+let q=1,pw=0,ph=0,lastPaint=-100;
+const portalModes={'высокое':[3,60,1],'стандартное':[2,30,1.5],'экономное':[1,24,3]};
+let portalMode=portalModes[graphicsMode()];
+let marchActive=false;
+addEventListener('march-exclusive',e=>{marchActive=!!e.detail});
+function portalCovered(){
+ if(document.hidden||marchActive)return true;
+ if(parent===window)return false;
+ try{
+  const doc=parent.document;
+  return doc.getElementById('hubWrap')?.hidden || doc.getElementById('storyFr') || doc.getElementById('roomFr');
+ }catch{return false}
+}
 function drawPortal(){
-  const r=pc.getBoundingClientRect();q=Math.min(3,window.devicePixelRatio||1);pw=Math.round(r.width*q);ph=Math.round(r.height*q);if(pw<2)return;
+  const r=pc.getBoundingClientRect();portalMode=portalModes[graphicsMode(getS().q)];bolts=[];q=Math.min(portalMode[0],window.devicePixelRatio||1);pw=Math.round(r.width*q);ph=Math.round(r.height*q);if(pw<2)return;
   [pc,bc].forEach(c=>{c.width=pw;c.height=ph});
   const c=pc.getContext('2d'),s=document.createElement('canvas');s.width=pw;s.height=ph;const x=s.getContext('2d');x.imageSmoothingQuality='high';c.imageSmoothingQuality='high';
   x.drawImage(imB,0,0,pw,ph);x.globalCompositeOperation='color';x.globalAlpha=.5;x.fillStyle='rgb(60,45,110)';x.fillRect(0,0,pw,ph);
@@ -868,10 +887,12 @@ const bx=bc.getContext('2d');let bolts=[],nb=0;
 function mk(x,y,a,len,w,d){const p=[[x,y]];const k=[];const n=Math.max(6,len/(14*q)|0);for(let i=0;i<n;i++){a+=(Math.random()-.5)*.7;x+=Math.cos(a)*len/n;y+=Math.sin(a)*len/n;p.push([x,y]);if(d<2&&Math.random()<.2)k.push(mk(x,y,a+(Math.random()<.5?-1:1)*(.45+Math.random()*.5),len*(.25+Math.random()*.2),w*.55,d+1))}const need=d===0?2+(Math.random()*2|0):d===1?1:0;while(k.length<need){const j=1+(Math.random()*(p.length-2)|0),[bx,by]=p[j];k.push(mk(bx,by,a+(Math.random()<.5?-1:1)*(.45+Math.random()*.5),len*(.22+Math.random()*.2),w*.55,d+1))}return{p,k,w}}
 function st(b,al){bx.beginPath();b.p.forEach((pt,i)=>i?bx.lineTo(pt[0],pt[1]):bx.moveTo(pt[0],pt[1]));bx.strokeStyle='rgba(169,139,255,'+.35*al+')';bx.lineWidth=b.w*5;bx.stroke();bx.strokeStyle='rgba(235,225,255,'+.95*al+')';bx.lineWidth=b.w;bx.stroke();b.k.forEach(kk=>st(kk,al*.8))}
 function frame(t){
+  if(t-lastPaint<1000/portalMode[1]-1||portalCovered()){requestAnimationFrame(frame);return}
+  lastPaint=t;
   if(pw){bx.clearRect(0,0,pw,ph);bx.globalCompositeOperation='lighter';
     const sx=pw/940,cx=486*sx,cy=790*(ph/1672),R=325*sx;
     if(!reduce&&t>nb){let a;do{a=Math.random()*Math.PI*2}while(Math.sin(a)>.2);const inner=Math.random()<.4;
-      const b=inner?mk(cx+Math.cos(a)*R*.15,cy+Math.sin(a)*R*.15,a,R*.7,1.4*q,0):mk(cx+Math.cos(a)*R*.97,cy+Math.sin(a)*R*.97,a,R*(.3+Math.random()*.4),1.8*q,0);b.t0=t;b.life=150+Math.random()*170;bolts.push(b);nb=t+350+Math.random()*1000}
+      const b=inner?mk(cx+Math.cos(a)*R*.15,cy+Math.sin(a)*R*.15,a,R*.7,1.4*q,0):mk(cx+Math.cos(a)*R*.97,cy+Math.sin(a)*R*.97,a,R*(.3+Math.random()*.4),1.8*q,0);b.t0=t;b.life=150+Math.random()*170;bolts.push(b);nb=t+(350+Math.random()*1000)*portalMode[2]}
     bolts=bolts.filter(b=>t-b.t0<b.life);bolts.forEach(b=>st(b,(1-(t-b.t0)/b.life)*(.6+Math.random()*.4)));
     const g=bx.createRadialGradient(cx,cy,R*.1,cx,cy,R*1.05);g.addColorStop(0,'rgba(220,205,255,'+(.1+.05*Math.sin(t/700))+')');g.addColorStop(1,'rgba(120,90,255,0)');bx.fillStyle=g;bx.beginPath();bx.arc(cx,cy,R*1.05,0,7);bx.fill();
     bx.globalCompositeOperation='source-over'}
@@ -1124,10 +1145,11 @@ const DHT={easy:'Широкое окно реакции. Провал QTE не �
 function setBody(){const S=getS();const sw=(k,b,i)=>`<div class="str"><span class="tx"><b>${b}</b><i>${i}</i></span><button class="ssw" role="switch" data-sw="${k}" aria-checked="${!!S[k]}" aria-label="${b}"></button></div>`;
   const seg=(k,opts)=>`<div class="sseg" role="group">${opts.map(([v,l])=>`<button data-seg="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${l}</button>`).join('')}</div>`;
   const rg=(k,l,min,max,st,suf)=>`<div class="srg"><label for="s_${k}">${l}</label><input type="range" id="s_${k}" data-rg="${k}" min="${min}" max="${max}" step="${st}" value="${S[k]}"><span>${S[k]}${suf}</span></div>`;
-  return `<div class="sgrp"><div class="sgl">Элси</div><button class="sbtn" type="button" data-reset-lc>Перезапустить Элси</button></div><div class="sgrp"><div class="sgl">Качество графики</div>${seg('q',[['auto','Авто'],['высокое','Высокое'],['стандартное','Стандарт'],['экономное','Эконом']])}</div>
+  return `<div class="sgrp"><div class="sgl">Элси</div><button class="sbtn" type="button" data-reset-lc>Перезапустить Элси</button></div><div class="sgrp"><div class="sgl">Качество графики</div>${seg('q',[['auto','Авто'],['высокое','Высокое'],['стандартное','Стандарт'],['экономное','Эконом']])}<small>Эффекты до ${portalModes[graphicsMode(S.q)][1]} кадр/с</small></div>
   <div class="sgrp"><div class="sgl">Сложность QTE</div>${seg('d',[['easy','Лёгкая'],['normal','Обычная'],['hard','Сложная']])}<p class="sgh">${DHT[S.d]}</p></div>
   <div class="sgrp"><div class="sgl">Сюжет</div>${sw('fn','Сноски выборов','«Артур это запомнит», «Это отразится на финале».')}</div>
   <div class="sgrp"><div class="sgl">Текст и звук</div>${rg('text','Скорость текста',1,5,1,'')}${rg('mus','Музыка',0,100,5,'%')}${rg('sfx','Звуки',0,100,5,'%')}${sw('vib','Вибрация в QTE','Если телефон поддерживает.')}</div>
+  <button type="button" class="sbtn" style="width:100%;justify-content:center;border-color:var(--gold)" data-act="apply-settings">Применить настройки</button>
   <div class="sgrp"><div class="sgl">Файлы игры</div><div class="fsbox" id="fsBox">${fsHTML(null,'sbtn')}</div></div>
   <div class="sgrp" style="border:0"><div class="sgl">Сохранение</div>
     <button class="sbtn" data-act="copy"><span>Скопировать сохранение</span><small>код в буфер</small></button>
@@ -1194,10 +1216,11 @@ async function readCode4(v){const st=new Blob([a7.dec(v)]).stream().pipeThrough(
 async function readCode(v){v=v.trim().replace(/\s+/g,'');if(v.indexOf('SBOI4-')===0)return readCode4(v.slice(6));if(v.indexOf('SBOI3-')===0){const st=new Blob([u14.dec(v.slice(6))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}if(v.indexOf('SBOI2-')===0){const st=new Blob([b64u.dec(v.slice(6))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}
  return JSON.parse(decodeURIComponent(escape(atob(v.replace(/^SBOI1-/,'')))))}
 $('shB').addEventListener('click',e=>{if(openId!=='settings')return;const S=getS();
-  const sg=e.target.closest('[data-seg]');if(sg){S[sg.dataset.seg]=sg.dataset.v;putS(S);reSet();return}
+  const sg=e.target.closest('[data-seg]');if(sg){S[sg.dataset.seg]=sg.dataset.v;putS(S);if(sg.dataset.seg==='q'&&pw)drawPortal();reSet();return}
   const w=e.target.closest('[data-sw]');if(w){S[w.dataset.sw]=!S[w.dataset.sw];putS(S);reSet();return}
   const fb=e.target.closest('[data-fs]');if(fb){fsRun(fb.dataset.fs,$('fsBox'),'sbtn');return}
   const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+  if(act==='apply-settings'){putS(S);if(pw)drawPortal();close();return}
   if(act==='copy'){const pr=saveCode4();const done=c=>{saveMsg='Код скопирован ('+c.length+' знаков). Сохраните его в заметках.';reSet()};const fail=c=>{saveMsg='Не удалось скопировать автоматически. Код: '+c;reSet()};
     try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){navigator.clipboard.write([new ClipboardItem({'text/plain':pr.then(c=>new Blob([c],{type:'text/plain'}))})]).then(()=>pr.then(done),()=>pr.then(c=>navigator.clipboard.writeText(c).then(()=>done(c),()=>fail(c))))}
      else pr.then(c=>navigator.clipboard.writeText(c).then(()=>done(c),()=>fail(c)))}catch(err){pr.then(fail)}}

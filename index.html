@@ -145,7 +145,7 @@ button[data-fs]:disabled{opacity:.45;cursor:default}
   <div class="scrim"></div>
 
   <div class="top">
-    <span class="chip" id="ver">v1.0.91</span>
+    <span class="chip" id="ver">v1.0.92</span>
     <span class="chip" id="prof">…</span>
   </div>
 
@@ -201,7 +201,7 @@ button[data-fs]:disabled{opacity:.45;cursor:default}
           <div class="rg"><label for="rSfx">Звуки</label><input type="range" id="rSfx" min="0" max="100" step="5"><span id="vSfx"></span></div>
           <div class="tr"><span class="tx"><b>Вибрация в QTE</b><i>Если телефон поддерживает.</i></span><button class="sw" role="switch" id="swVib" aria-label="Вибрация в QTE"></button></div></div>
       </div>
-      <button class="btn main" id="setDone"><span>Готово</span><small id="setSub">дальше меню</small></button>
+      <button class="btn main" id="setDone" style="justify-content:center;font-size:15px"><span>Применить настройки</span><small id="setSub" hidden>дальше меню</small></button>
     </section>
 
     <section id="sMenu" hidden style="display:flex;flex-direction:column;gap:12px">
@@ -221,6 +221,23 @@ button[data-fs]:disabled{opacity:.45;cursor:default}
 </div>
 
 <script>
+/* Split the unused strip below the installed iOS game between both edges. */
+(()=>{
+ const stage=document.getElementById('stage');
+ function centerGame(){
+   const gap=screen.height-document.body.clientHeight;
+   const portrait=navigator.standalone && screen.height>screen.width &&
+     Math.abs(screen.width-document.body.clientWidth)<=1;
+   // Ignore keyboard, split view and other large viewport changes.
+   const offset=portrait && gap>0 && gap<=screen.height*.1 ? gap/2 : 0;
+   stage.style.top=offset+'px';
+   document.body.style.overflow=offset?'visible':'';
+ }
+ centerGame();
+ addEventListener('pageshow',centerGame);
+ addEventListener('resize',centerGame);
+ if(window.ResizeObserver)new ResizeObserver(centerGame).observe(document.body);
+})();
 (function(){
 const W=[
  {w:'Лондон',h:'Катя Зубкова',mb:19,src:'46656a1f3ce3.webp'},
@@ -239,11 +256,15 @@ const $=id=>document.getElementById(id);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- quality profile (real detection) ---------- */
-const mem=navigator.deviceMemory||0, cores=navigator.hardwareConcurrency||0;
-const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-let profile='высокое';
-if(!isIOS){if((mem&&mem<=2)||(cores&&cores<=4)) profile='экономное'; else if((mem&&mem<=4)||(cores&&cores<=6)) profile='стандартное';}
-const PP={'высокое':{bolts:1,sparks:46},'стандартное':{bolts:.7,sparks:28},'экономное':{bolts:.35,sparks:12}};const autoProfile=profile;let P=PP[profile];
+function graphicsMode(value){
+ if(['высокое','стандартное','экономное'].includes(value))return value;
+ const mem=navigator.deviceMemory||0,cores=navigator.hardwareConcurrency||0;
+ if((mem&&mem<=2)||(cores&&cores<=4))return 'экономное';
+ if((mem&&mem<=4)||(cores&&cores<=6)||(!cores&&!mem))return 'стандартное';
+ return 'высокое';
+}
+let profile=graphicsMode();
+const PP={'высокое':{bolts:1,sparks:46,portal:3,fx:2,fps:60,rose:120},'стандартное':{bolts:.7,sparks:28,portal:2,fx:1.5,fps:30,rose:90},'экономное':{bolts:.35,sparks:12,portal:1,fx:1,fps:24,rose:64}};const autoProfile=profile;let P=PP[profile];
 $('prof').textContent=profile;
 $('allMb').textContent=TOTAL+' МБ';
 
@@ -271,7 +292,7 @@ const tints=W.map(()=>[150,120,200]);
 function sampleTints(){W.forEach((o,i)=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=47;c.height=84;const x=c.getContext('2d');x.drawImage(im,0,0,47,84);const d=x.getImageData(4,24,39,46).data;let r=0,g=0,b=0,n=0;for(let k=0;k<d.length;k+=4){r+=d[k];g+=d[k+1];b+=d[k+2];n++}tints[i]=[r/n,g/n,b/n];if(i===cur&&pReady)drawPortal(pFront,cur)}catch(e){}};im.src=o.url})}
 function drawPortal(cvs,i){
   if(!pReady)return;
-  const q=Math.min(profile==='экономное'?1.5:3,window.devicePixelRatio||1);
+  const q=Math.min(P.portal,window.devicePixelRatio||1);
   const w=Math.round(940*ps*q),h=Math.round(1672*ps*q);if(w<2)return;
   cvs.width=w;cvs.height=h;const c=cvs.getContext('2d');
   // 1. tinted body on a scratch canvas
@@ -296,7 +317,7 @@ Promise.all([imBody.decode(),imCore.decode(),A.decode()]).then(bootDone,bootDone
 /* ---------- lightning + sparks ---------- */
 const cv=$('fx'),cb=$('fxBack'),ctx=cv.getContext('2d'),cbx=cb.getContext('2d');
 let Wd=0,Ht=0,dpr=1,sc=1,ox=0,oy=0;
-function size(){const r=$('stage').getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);Wd=r.width;Ht=r.height;[cv,cb].forEach(c=>{c.width=Wd*dpr;c.height=Ht*dpr});ctx.setTransform(dpr,0,0,dpr,0,0);cbx.setTransform(dpr,0,0,dpr,0,0);sc=Math.max(Wd/940,Ht/1672);ox=(Wd-940*sc)/2;oy=(Ht-1672*sc)/2;placePortal()}
+function size(){const r=$('stage').getBoundingClientRect();dpr=Math.min(P.fx,window.devicePixelRatio||1);Wd=r.width;Ht=r.height;[cv,cb].forEach(c=>{c.width=Wd*dpr;c.height=Ht*dpr});ctx.setTransform(dpr,0,0,dpr,0,0);cbx.setTransform(dpr,0,0,dpr,0,0);sc=Math.max(Wd/940,Ht/1672);ox=(Wd-940*sc)/2;oy=(Ht-1672*sc)/2;placePortal()}
 let pk=.7,ptint=.5,pglow=0;try{const g=k=>localStorage.getItem(k);if(g('sboi_p3_size'))pk=+g('sboi_p3_size')/100;if(g('sboi_p3_tint'))ptint=+g('sboi_p3_tint')/100;if(g('sboi_p3_glow'))pglow=+g('sboi_p3_glow')/100}catch(e){}
 let px=0,py=0,ps=1;
 function placePortal(){ps=sc*pk;const w=940*ps,h=1672*ps;px=ox+(940*sc-w)/2;py=oy+(1268-1268*pk)*sc;[pFront,pBack].forEach(el=>{el.style.left=px+'px';el.style.top=py+'px';el.style.width=w+'px';el.style.height=h+'px'});if(pReady){drawPortal(pFront,cur)}}
@@ -332,6 +353,7 @@ for(let i=0;i<P.sparks;i++)sparks.push(newSpark(true));
 function newSpark(init){const[x0]=mapP(0,0);const y=mapP(0,1000+Math.random()*260)[1];return{x:x0+Math.random()*940*ps,y:init?Math.random()*Ht:y,vy:-(.15+Math.random()*.5),vx:(Math.random()-.5)*.2,r:.6+Math.random()*1.6,a:.3+Math.random()*.6,gold:Math.random()<.35}}
 let nextBolt=0,last=performance.now();
 function frame(t){
+  if(!paused&&t-last<1000/P.fps-1){requestAnimationFrame(frame);return}
   if(paused){last=t;requestAnimationFrame(frame);return}
   const dt=Math.min(50,t-last);last=t;
   ctx.clearRect(0,0,Wd,Ht);cbx.clearRect(0,0,Wd,Ht);
@@ -480,12 +502,13 @@ async function fsRun(kind,box,cls){if(fsBusy)return;fsBusy=true;let fail=0;
 const DEF={q:'auto',d:'normal',imm:false,fn:true,soft:false,text:3,mus:70,sfx:80,vib:true};
 let ST={};function loadSet(){ST=Object.assign({},DEF);try{Object.assign(ST,JSON.parse(localStorage.getItem('sboi_settings')||'{}'))}catch(e){}applyQ()}
 function saveSet(){setTimeout(mSetVol);try{localStorage.setItem('sboi_settings',JSON.stringify(ST))}catch(e){}}
-function applyQ(){profile=ST.q==='auto'?autoProfile:ST.q;P=PP[profile];$('prof').textContent=profile;sparks=[];for(let i=0;i<P.sparks;i++)sparks.push(newSpark(true));placePortal()}
+function applyQ(){profile=graphicsMode(ST.q);P=PP[profile];$('prof').textContent=profile;sparks=[];for(let i=0;i<P.sparks;i++)sparks.push(newSpark(true));size()}
 const DH={easy:'Широкое окно реакции. Провал QTE не наказывает, а только меняет ветку.',normal:'Обычное окно реакции, ошибки влияют на исход сцены.',hard:'Узкое окно реакции, ошибки стоят дорого.'};
 const TS=['очень медленно','медленно','обычно','быстро','мгновенно'];
 function renderSet(){
   document.querySelectorAll('#segQ button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ST.q));
   $('qHint').textContent=ST.q==='auto'?'Определено для этого устройства: '+autoProfile+'.':'Профиль выбран вручную. Сейчас: '+ST.q+'.';
+  $('qHint').textContent+=' Эффекты до '+P.fps+' кадр/с.';
   document.querySelectorAll('#segD button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ST.d));
   $('dHint').textContent=DH[ST.d];
   [['swImm','imm'],['swFn','fn'],['swSoft','soft'],['swVib','vib']].forEach(([id,k])=>$(id).setAttribute('aria-checked',!!ST[k]));
@@ -499,7 +522,7 @@ $('segQ').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.q=b.dat
 $('segD').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.d=b.dataset.v;saveSet();renderSet()};
 [['swImm','imm'],['swFn','fn'],['swSoft','soft'],['swVib','vib']].forEach(([id,k])=>$(id).onclick=()=>{ST[k]=!ST[k];saveSet();renderSet()});
 [['rText','text',''],['rMus','mus','%'],['rSfx','sfx','%']].forEach(([id,k])=>$(id).oninput=e=>{ST[k]=+e.target.value;saveSet();renderSet()});
-$('setDone').onclick=()=>{go('sMenu')};
+$('setDone').onclick=()=>{saveSet();applyQ();mSetVol();go('sMenu')};
 $('fsBox').onclick=e=>{const b=e.target.closest('[data-fs]');if(b)fsRun(b.dataset.fs,$('fsBox'),'btn fsb')};
 $('mSet').onclick=()=>openSettings(false);
 /* ---------- hub ---------- */
@@ -750,7 +773,7 @@ function frame(t){
  }}
 }
 function resize(){
- let n=Math.max(1,Math.min(120,Math.round(Math.min(innerWidth/9,innerHeight/16)*devicePixelRatio)));
+ let n=Math.max(1,Math.min(P.rose,Math.round(Math.min(innerWidth/9,innerHeight/16)*devicePixelRatio)));
  c.width=9*n;c.height=16*n;
  let size=Math.min(innerWidth/9,innerHeight/16);
  c.style.width=9*size+'px';c.style.height=16*size+'px'
@@ -959,8 +982,12 @@ function runRose(arcade){
  function block(e){if(!layer.contains(e.target)){e.stopImmediatePropagation();e.preventDefault()}}
  const events=['click','keydown','keyup','touchstart','pointerdown'];
  events.forEach(k=>window.addEventListener(k,block,true));
+ let previousTime=-1;
  function draw(){
   if(done||!render)return;
+  const time=song.currentTime;
+  if(time>=previousTime && time-previousTime<1/P.fps-.001){raf=requestAnimationFrame(draw);return}
+  previousTime=time;
   try{scene(song.currentTime)}catch(e){console.error(e);render=false;retry();return}
   raf=requestAnimationFrame(draw)
  }

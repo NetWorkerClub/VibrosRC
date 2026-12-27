@@ -104,6 +104,8 @@ body{font-family:var(--text);display:flex;justify-content:center;align-items:cen
 #toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translate(-50%,-10px);z-index:45;padding:9px 16px;border-radius:99px;background:rgba(18,12,34,.92);border:1px solid var(--gold);color:#f7e7c0;font:600 13.5px var(--ui);opacity:0;transition:opacity .35s,transform .35s;white-space:nowrap;pointer-events:none;display:flex;align-items:center;gap:8px}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast svg{width:14px;height:14px}
+html.hzEconomy :is(#box,.modal,#rules,.hzNoirT){backdrop-filter:none;-webkit-backdrop-filter:none}
+html.hzEconomy #box{background:rgba(12,9,20,.96);box-shadow:none}
 /* top bar */
 #top{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;z-index:35;pointer-events:none}
 #top>*{pointer-events:auto}
@@ -1128,7 +1130,16 @@ body.pgOut{opacity:0!important;transition:opacity .3s ease}
 .hzSong.intro .ttl{opacity:1}
 .hzSong .ttl small{display:block;font:400 13px 'Poiret One',serif;letter-spacing:.25em;text-transform:uppercase;color:#d9b45a}
 .hzSong .ttl b{display:block;font:italic 400 34px 'HZ Serif',Georgia,serif;color:#fff3dc;margin-top:6px}
-@font-face{font-family:"Poiret One";src:url(hozyain-font_poiret.c8262c70.woff) format("woff");font-display:block}@font-face{font-family:"HZ Type";src:url(hozyain-font_plexmono.634997db.woff) format("woff");font-display:block}@font-face{font-family:"HZ Serif";src:url(hozyain-font_loraital.b1af068d.woff) format("woff");font-display:block}@font-face{font-family:"HZ Hand";src:url(hozyain-font_caveat.f5ba90e1.woff) format("woff");font-display:block}#title h1{text-transform:none;font-size:min(42px,8.6vw)!important}</style></head>
+@font-face{font-family:"Poiret One";src:url(hozyain-font_poiret.c8262c70.woff) format("woff");font-display:block}@font-face{font-family:"HZ Type";src:url(hozyain-font_plexmono.634997db.woff) format("woff");font-display:block}@font-face{font-family:"HZ Serif";src:url(hozyain-font_loraital.b1af068d.woff) format("woff");font-display:block}@font-face{font-family:"HZ Hand";src:url(hozyain-font_caveat.f5ba90e1.woff) format("woff");font-display:block}#title h1{text-transform:none;font-size:min(42px,8.6vw)!important}</style><script>(()=>{
+function graphicsMode(value){
+ if(['высокое','стандартное','экономное'].includes(value))return value;
+ const mem=navigator.deviceMemory||0,cores=navigator.hardwareConcurrency||0;
+ if((mem&&mem<=2)||(cores&&cores<=4))return 'экономное';
+ if((mem&&mem<=4)||(cores&&cores<=6)||(!cores&&!mem))return 'стандартное';
+ return 'высокое';
+}
+try{document.documentElement.classList.toggle('hzEconomy',graphicsMode(JSON.parse(localStorage.getItem('sboi_settings')||'{}').q)==='экономное')}catch{}
+})();</script></head>
 <body>
 <div id="stage">
  <div class="layer" id="bgl"><div id="world"><img id="bgA" alt=""><img id="bgB" alt=""><img id="bgOver" alt=""><video id="bgV" muted playsinline preload="auto"></video><div id="crowdL"></div><div id="fog"></div><div id="sprites"></div><div id="haze"></div></div><div class="ph-bg" id="phbg"></div>
