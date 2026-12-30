@@ -1,4 +1,21 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>html,body{background:#05030a;color-scheme:dark}</style><link rel="stylesheet" href="fonts.css"><style>*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%}html,body{margin:0}</style><script defer src="lc-1093.js"></script></head><body><title>Выброс — лаборатория</title>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>html,body{background:#05030a;color-scheme:dark}</style><link rel="stylesheet" href="fonts.css"><style>*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%}html,body{margin:0}</style><script defer src="lc-1095.js"></script><style>
+#shB.tiesView{overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;overflow-wrap:anywhere}
+.tiesView>*{flex:none;min-width:0;max-width:100%;box-sizing:border-box}
+.tiesView .chips{flex-wrap:wrap;overflow:visible}
+.tiesView .chips button{white-space:normal;max-width:100%}
+.tiesView .relm .nm{display:flex;flex-direction:column;gap:2px;line-height:1.35}
+.tiesView .relm .nm small,.tiesView .bl span,.tiesView .bl b{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.tiesView .relm .nm small,.tiesView .legend{color:var(--muted);font-size:12px}
+.tiesView .legend{line-height:1.45;padding:10px 0;border-bottom:1px solid #342a48}
+.tiesView .legend span{min-width:0;max-width:100%}
+.tiesView .bl{flex-wrap:wrap;gap:2px 6px}
+.tiesView .lcTie{width:100%;font:inherit;text-align:left;background:none;color:inherit;border:0;border-bottom:1px solid #342a48;cursor:pointer}
+.lcTie .av{object-fit:cover;border-color:#b68dec;align-self:start}
+.lcTie .nm small{color:#d3aff8!important}
+.bondLine{display:block;margin:5px 0 9px}
+.bondLine .bl{font-size:12px;color:var(--muted);line-height:1.35;font-variant-numeric:tabular-nums}
+.bondLine .rom{display:block;margin-top:4px;height:6px}
+</style></head><body><title>Выброс — лаборатория</title>
 
 
 <style>
@@ -934,11 +951,18 @@ function chips(zone,allowAll){
 }
 const empty=i=>`<div class="note" style="padding:14px 0">«${esc(STORIES[i][0])}» ещё не начата. Здесь появятся данные, когда вы её пройдёте.</div>`;
 const elsiPortrait='elsi-portrait.jpg';
+function bondBars(){
+ const v=window.elsiBond?.()||{affection:50,irritation:0,trust:50};
+ return [['Привязанность',v.affection,'#ed85b9'],['Раздражительность',v.irritation,'#f29965'],['Доверие',v.trust,'#6ccaba']].map(([label,n,color])=>
+  `<span class="bondLine"><span class="bl"><span>${label}</span><span>${n}%</span></span><span class="rom"><i style="width:${n}%;background:${color}"></i></span></span>`).join('');
+}
+window.addEventListener('elsi-bond',()=>{const el=$('bondBars');if(el)el.innerHTML=bondBars()});
 function elsiRelation(){
  return `<div class="grp">Лаборатория</div>
- <button type="button" class="sbtn" data-elsi-tie style="height:auto;gap:12px;padding:12px;text-align:left;white-space:normal">
- <img src="${elsiPortrait}" alt="" width="68" height="68" style="border-radius:50%;object-fit:cover;flex:none">
- <span style="flex:1;line-height:1.45"><b>Элси · напарница</b><br>Считает тебя своей. Особенно ту руку, которой ты её гладишь.<br><small>Открыть досье →</small></span></button>`;
+ <button type="button" class="rel lcTie" data-elsi-tie>
+ <img class="av" src="${elsiPortrait}" alt="">
+ <span class="relm"><span class="nm"><span>Элси</span><small>Напарница · Открыть досье →</small></span>
+ <span id="bondBars">${bondBars()}</span></span></button>`;
 }
 $('shB').addEventListener('click',e=>{if(e.target.closest('[data-elsi-tie]'))openElsi()});
 function relRow(r){
@@ -967,7 +991,7 @@ function body(id){
   if(id==='ties'){
     const one=i=>CAST[i]?CAST[i].map(relRow).join(''):empty(i);
     const h=s==='all'?Object.keys(CAST).map(i=>`<div class="grp">${esc(STORIES[i][0])} · ${esc(STORIES[i][1])}</div>`+one(+i)).join(''):one(s);
-    return chips('ties',true)+(s==='all'?elsiRelation():'')+'<div class="legend"><span><i style="border-color:#5fbf7f"></i>жив</span><span><i style="border-color:#e8c25a"></i>предан</span><span><i style="border-color:#e05555"></i>мёртв</span><span>верхняя шкала: отношение (центр нейтрально, вправо лучше)</span><span>нижняя: романтика</span></div>'+(Object.keys(CAST).length||s!=='all'?h:'<div class="note" style="padding:14px 0">Здесь появятся герои историй и то, как они к вам относятся.</div>');
+    return chips('ties',true)+(s==='all'?elsiRelation():'')+'<div class="legend"><span><i style="border-color:#5fbf7f"></i>жив</span><span><i style="border-color:#e8c25a"></i>предан</span><span><i style="border-color:#e05555"></i>мёртв</span><span>У героев верхняя шкала показывает отношение. Центр — нейтральное.</span><span>Нижняя шкала — романтика.</span></div>'+(Object.keys(CAST).length||s!=='all'?h:'<div class="note" style="padding:14px 0">Здесь появятся герои историй и то, как они к вам относятся.</div>');
   }
   if(id==='stats'){
     const rows=v=>[['Выборов сделано',v[0]],['QTE успешно',v[1]],['Спасено пропавших',v[2]],['Время в истории',v[3]]].map(r=>`<div class="rowi"><span>${r[0]}</span><small>${r[1]}</small></div>`).join('');
@@ -1024,6 +1048,8 @@ try{
 function toastH(s){let e=document.getElementById('htoast');if(!e){e=document.createElement('div');e.id='htoast';document.body.appendChild(e)}e.textContent=s;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
 let openId=null;
 function open(id){
+ $('shB').classList.toggle('tiesView',id==='ties');
+ if(id==='ties')$('shB').scrollLeft=0;
   if(id==='settings'){$('sheet').style.minHeight='';openId=id;$('shT').textContent='Настройки';$('shS').textContent='То же, что в главном меню';$('shB').innerHTML=setBody();$('sheet').classList.add('on');$('scrim').classList.add('on');return}
   if(id==='room2'){try{localStorage.setItem('sboi_room2','1')}catch(e){}if(parent!==window){try{parent.postMessage('sboi:room','*');return}catch(e){}}location.href='room.html';return}if(id==='board'){openBoard();return}
   if(id==='dossier'){openDossier();return}
