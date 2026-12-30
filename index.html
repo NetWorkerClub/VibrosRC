@@ -153,7 +153,7 @@ button[data-fs]:disabled{opacity:.45;cursor:default}
   <div class="scrim"></div>
 
   <div class="top">
-    <span class="chip" id="ver">v1.0.93</span>
+    <span class="chip" id="ver">v1.0.94</span>
     <span class="chip" id="prof">…</span>
   </div>
 
@@ -985,11 +985,8 @@ function scene(t){
 resize();
 return {c,scene,resize}}
 let roseBusy=false, loadingPlay=false;
-const roseKey='sboi_rose_seen';
-function roseSeen(){try{return localStorage.getItem(roseKey)==='1'}catch{return false}}
 function startProlog(){
  if(roseBusy||!$('prolog').hidden)return;
- if(roseSeen()){mStop();teaser();return}
  runRose(false)
 }
 function teaser(){plVideo('prolog-teaser.63cab69b.mp4',()=>plGirls(showElsi))}
@@ -1050,7 +1047,6 @@ function runRose(arcade){
   if(mGain)mGain.connect(actx.destination);
   paused=priorPause;roseBusy=false;
   if(arcade){mPlay('hub');return}
-  try{localStorage.setItem(roseKey,'1')}catch{}
   teaser()
  }
  song.onended=finish;song.onerror=retry;
