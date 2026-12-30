@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>html,body{background:#05030a;color-scheme:dark}</style><link rel="stylesheet" href="fonts.css"><style>*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%}html,body{margin:0}</style><script defer src="lc-1091.js"></script></head><body><title>Выброс — лаборатория</title>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>html,body{background:#05030a;color-scheme:dark}</style><link rel="stylesheet" href="fonts.css"><style>*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%}html,body{margin:0}</style><script defer src="lc-1093.js"></script></head><body><title>Выброс — лаборатория</title>
 
 
 <style>
@@ -767,6 +767,164 @@ function glide(xpx){const to=room.clientWidth*xpx/1536-pano.clientWidth/2;pano.s
 /* sheet */
 /* sample data per story: [name, role, status ok|betray|dead, attitude -100..100, romance 0..100 (null = not a love interest)] */
 /* cast & stats come from story progress: cast rows [name, role, ok|betray|dead, attitude -100..100, romance 0..100|null] */
+// Legacy SBOI saves omitted the hub summaries. Mirror the chapter end rules
+// from whitechapel, morok and hozyain, without opening a story or awarding rewards.
+function legacySummary(slot,ch,st){
+if(slot===0){
+const A={"pt":{},"sp":{"abb":{"neutral":"whitechapel-sp_abb_neutral.acbbbea1.webp"},"byk":{"neutral":"whitechapel-sp_byk_neutral.26b3c439.webp"},"cst":{"neutral":"whitechapel-sp_cst_neutral.c0ba7137.webp","calm":"whitechapel-sp_cst_calm.d5b87c1b.webp"},"hale":{"neutral":"whitechapel-sp_hale_neutral.acc871e2.webp"},"ivan":{"neutral":"whitechapel-sp_ivan_neutral.37530051.webp"},"kat":{"neutral":"whitechapel-sp_kat_neutral.172b809e.webp"},"krn":{"neutral":"whitechapel-sp_krn_neutral.5ef4661a.webp"},"luc":{"neutral":"whitechapel-sp_luc_neutral.f332914c.webp"},"mol":{"neutral":"whitechapel-sp_mol_neutral.242b241c.webp"},"rook":{"neutral":"whitechapel-sp_rook_neutral.4390f13a.webp"},"seb":{"neutral":"whitechapel-sp_seb_neutral.f4bb08c3.webp"},"tol":{"neutral":"whitechapel-sp_tol_neutral.034d1e4f.webp"},"ripper":{"neutral":"whitechapel-sp_ripper_neutral.cd582aed.webp"}},"ui":{"dos_krn":"whitechapel-ui_dos_krn.643c9196.webp","dos_tol":"whitechapel-ui_dos_tol.e09c8458.webp","dos_ivan":"whitechapel-ui_dos_ivan.bdbe9262.webp","dos_mol":"whitechapel-ui_dos_mol.491f6eb8.webp","dos_rook":"whitechapel-ui_dos_rook.968f2ac6.webp","dos_abb":"whitechapel-ui_dos_abb.6a3552f2.webp","dos_hale":"whitechapel-ui_dos_hale.2e868c2f.webp","dos_seb":"whitechapel-ui_dos_seb.29389518.webp","dos_byk":"whitechapel-ui_dos_byk.6df46b3b.webp"}};
+const base=st=>{const p=st.pts||{},f=st.flags||{},c=v=>Math.max(-100,Math.min(100,Math.round(v)));
+ const ph=(k,e)=>((A.sp||{})[k]||{})[e]||((A.sp||{})[k]||{}).neutral||'';
+ const R=[
+  ['Инспектор Томас Хейл','напарник Кати, Скотленд-Ярд','ok',c(30+(p.H||0)*12),Math.min(100,(p.H||0)*10),'hale'],
+  ['Доктор Толбот (Толя)','патологоанатом морга',f.acc_tol?'ok':'ok',c((f.acc_tol?-30:10)+(p.T||0)*12),Math.min(100,Math.max(0,(p.T||0)*10)),'tol'],
+  ['Лорд Себастьян Грей','аристократ из Мэйфэра','ok',c(5+(p.S||0)*12),Math.min(100,(p.S||0)*10),'seb'],
+  ['Иван','бармен «Десяти колоколов»','ok',40,null,'ivan'],
+  ['Мистер Элиас Крейн','благотворитель','ok',-10,null,'krn'],
+  ['Бык','вышибала, забойщик с рынка','ok',f.acc_byk?-40:-10,null,'byk'],
+  ['Молли Кейн','подруга, информатор','ok',f.met_molly?50:20,null,'mol'],
+  ['Грач','мальчишка из паба','ok',60,null,'rook']
+ ];
+ return R.map(r=>{const q=(A.ui||{})['dos_'+r[5]];const u=q||ph(r[5],'neutral');return r.slice(0,5).concat(q?[u,50,100]:[u,6,260])})};
+const facts=st=>{const m=st.mind||{};return {facts:m.facts||{},allies:m.allies||{},finds:m.finds||[],deduce:m.deduce||[],theory:m.theory||[],profile:m.profile||[],map:m.map||{v:[],ray:[]}}};
+const final=st=>{const base=firstCast(st),f=st.flags||{};
+ const row=k=>base.find(r=>r[0].indexOf(k)>=0);
+ const h=row('Хейл');if(h&&(f.out_full||f.out_partial||f.out_fail)){h[1]='инспектор Ярда · Потрошитель';h[2]=f.out_partial?'dead':'betray';h[3]=-90;h[4]=f.conf_H?20:0}
+ const iv=row('Иван');if(iv&&f.ivan_dead){iv[2]='dead';iv[1]='бармен · якорь, потерян в разломе'}else if(iv&&(f.out_full||f.out_partial)){iv[1]='бармен · якорь: держит проход изнутри';iv[3]=80}
+ const tl=row('Толя')||row('Толбот');if(tl&&f.acc_tol4&&f.out_hang){tl[2]='dead';tl[1]='патологоанатом · повешен по обвинению Кати'}
+ const sb=row('Себастьян')||row('Грей');if(sb&&f.acc_seb4&&f.out_hang){sb[1]='лорд · исчез из Лондона'}
+ const mo=row('Молли');if(mo&&f.molly_dead){mo[2]='dead';mo[1]='подруга · погибла 9 ноября'}
+ const by=row('Бык');if(by&&f.byk_dead){by[2]='dead';by[1]='вышибала · найден мёртвым'}else if(by&&f.byk_debt){by[3]=30;by[1]='вышибала · знал лаз в бойню'}
+ const kr=row('Крейн');if(kr&&(f.out_full||f.out_partial||f.out_fail)){kr[1]='магистр ложи «Рассвет»'}
+ return base};
+const firstCast=base;return {cast:(ch===4?final:base)(st),facts:facts(st,ch,ch===4)};
+}
+if(slot===1){
+const A={"pt":{},"sp":{"kat":{"neutral":"morok-sp_kat_neutral.dd0617be.webp"},"art":{"neutral":"morok-sp_art_neutral.3f80edd0.webp","calm":"morok-sp_art_calm.3f80edd0.webp"},"leto":{"neutral":"morok-sp_leto_neutral.1b801f6e.webp","calm":"morok-sp_leto_calm.f2b8f3e5.webp"},"cat":{"neutral":"morok-sp_cat_neutral.e4bb2674.webp"},"mara":{"neutral":"morok-sp_mara_neutral.71402384.webp"},"gor":{"neutral":"morok-sp_gor_neutral.d690ca6e.webp"},"vel":{"neutral":"morok-sp_vel_neutral.ca0e2438.webp"},"max":{"neutral":"morok-sp_max_neutral.e6568158.webp"},"dem":{"neutral":"morok-sp_dem_neutral.92b5f668.webp"},"mil":{"neutral":"morok-sp_mil_neutral.aacf80d6.webp"},"alf":{"neutral":"morok-sp_alf_neutral.d0b3024d.webp"},"kosh":{},"girls":{"neutral":"morok-sp_girls_neutral.d09eaad8.webp"}},"ui":{"dos_art":"morok-ui_dos_art.751dad7e.webp","dos_gor":"morok-ui_dos_gor.d11c64da.webp","dos_vel":"morok-ui_dos_vel.5ec2af3f.webp","dos_alf":"morok-ui_dos_alf.10bda8d9.webp","dos_max":"morok-ui_dos_max.f8cefef5.webp","dos_leto":"morok-ui_dos_leto.e0998877.webp","dos_dem":"morok-ui_dos_dem.14095285.webp","dos_mil":"morok-ui_dos_mil.0fb86b79.webp","dos_gor_wolf":"morok-ui_dos_gor_wolf.7d3e5fc5.webp"}};
+const base=st=>{const p=st.pts||{},f=st.flags||{},c=v=>Math.max(-100,Math.min(100,Math.round(v)));
+ const ph=(k,e)=>(A.ui||{})['dos_'+k]||((A.sp||{})[k]||{})[e]||((A.sp||{})[k]||{}).neutral||'';
+ const R=[
+  ['Артур','перевозчик без памяти','ok',c(20+(p.A||0)*12),Math.min(100,(p.A||0)*10)],
+  ['Горислав','кузнец','ok',c(10+(p.G||0)*12),Math.min(100,(p.G||0)*10)],
+  ['Велимир','слепой гусляр','ok',c(10+(p.V||0)*12),null],
+  ['Альфредослав','опоссум-фамильяр','ok',f.alf_fed?80:60,null],
+  ['Максименко','скоморох','ok',f.max_gossip?25:10,null],
+  ['Летописец','эхо Сергея Воробьёва','ok',f.echo_seen?-15:0,null],
+  ['Мельник','отец Дуняши','ok',f.found_at_body?-60:f.miller_doubts?10:-20,null],
+  ['Староста Демьян','староста Скуфьина','ok',f.feared?-70:-40,null]
+ ];
+ const P=[['art','neutral'],['gor','neutral'],['vel','neutral'],['alf','neutral'],['max','neutral'],['leto','calm'],['mil','neutral'],['dem','neutral']];
+ return R.map((r,i)=>{const u=ph(P[i][0],P[i][1]),sq=!!(A.ui||{})['dos_'+P[i][0]];return r.concat([u,sq?50:6,sq?100:260])})};
+const middle=st=>{const r=base(st),f=st.flags||{};
+ if(f.max_debt)r[4][3]=60;
+ if(f.echo_confirmed)r[5][3]=-30;
+ return r};
+const facts=(st,ch,done)=>{const f=st.flags||{},E='откроется в финале',L=n=>'откроется в главе '+n;
+ const F=(list,end)=>list.map(([t,n])=>[t,ch>=n?0:L(n)]).concat([[end||'Что с ним стало.',done&&end?0:E]]);
+ return {
+  'Артур':F([['Перевозчик на озере. Год назад его вытащили из болота без памяти.',1],['Знает морские песни и не помнит, откуда.',1],['Видел Мару в тумане и всё равно повёз Катю через озеро.',2],['Ревнует и сам не понимает почему.',3]],
+   f.gor_killed_art?'Зарубил зверя колуном и только потом узнал Горислава.':f.out_full?'Вспомнил лабораторию. И Катю.':f.out_cast?'Взял молот Горислава. В глазах фиолетовый свет.':f.out_lost?'Уплыл в туман и не обернулся.':f.burned?'Поднял голову, будто его окликнули, и не понял, кто.':'Вспомнил не всё.'),
+  'Горислав':F([['Кузнец. В полнолуние запирается в кузне.',1],['Держит в кузне цепи. Говорит, для скотины.',2],['Под кровавой луной становится зверем. Утром ничего не помнит.',3]],
+   f.gor_killed_art?'Погиб от колуна Артура. Похоронен у кузни.':f.gor_dead?'Закрыл Катю собой от вил и умер у неё на руках.':'Пережил кровавую ночь. Отдал Кате кованую подкову.'),
+  'Велимир':F([['Слепой гусляр, видит Навь вместо людей.',1],['Знает, где цветёт папоротник.',2],['От его ладони на плече остаётся метка.',3]],
+   f.vel_mark?'Его метка разбудила в Кате силу у столба.':'Ушёл в лес до рассвета.'),
+  'Альфредослав':F([['Опоссум-фамильяр бабки-ведуньи. Ворчит и ест всё подряд.',1],['Притворяется мёртвым лучше всех в деревне.',2],['Видел Мару и не испугался. Почти.',3]],
+   f.burned?'Остался в избе один.':'Попрощался, лёжа лапками вверх.'),
+  'Максименко':F([['Скоморох, поёт частушки про богатую жизнь в Москве.',1],['Тайком ходит за ведуньей и пишет про неё балладу.',2],['На Купалу спел песню про Катю.',3]],
+   f.scapegoat?'Отдан туману вместо ведуньи.':'Сложил про Катю новую байку.'),
+  'Летописец':F([['Записывает всё, что случается в Скуфьине. Лицом как Сергей Воробьёв.',1],['Помнит то, чего в Скуфьине никогда не было.',2],['В его летописи есть имена утопленниц.',3]],
+   'Дописал летопись до последней строки.'),
+  'Мельник':F([['Отец Дуняши. Дочь пропала у озера.',1],['Винит ведунью, но в глаза ей не смотрит.',2],['Слышал, как Дуняша зовёт его из воды.',3]],
+   f.found_at_body?'Так и не простил Катю.':'Узнал, кто забрал дочь.'),
+  'Староста Демьян':F([['Староста Скуфьина. Решает, кого сжечь.',1],['Улыбается, когда другим страшно.',2],['Иногда его голос звучит как женский.',3]],
+   'Носил в себе Мару. Умер, когда она ушла.')
+ }};
+const decisions=st=>{const f=st.flags||{},D={},a=(n,c,t)=>{(D[n]=D[n]||[]).push([c,t])};
+ if(f.alf_fed)a('Альфредослав',1,'Накормила его в первую ночь.');
+ if(f.max_gossip)a('Максименко',1,'Выслушала его сплетни.');
+ if(f.max_debt)a('Максименко',2,'Дала ему в долг.');
+ if(f.found_at_body)a('Мельник',1,'Он застал её у тела Дуняши.');
+ if(f.miller_doubts)a('Мельник',1,'Посеяла в нём сомнение.');
+ if(f.jump_A)a('Артур',3,'Прыгнула с ним через купальский костёр.');
+ if(f.art_kiss)a('Артур',3,'Поцеловала его.');
+ if(f.jump_G)a('Горислав',3,'Прыгнула с ним через купальский костёр.');
+ if(f.gor_kiss)a('Горислав',3,'Поцеловала его у кузни.');
+ if(f.jump_V)a('Велимир',3,'Прыгнула с ним через купальский костёр.');
+ if(f.vel_mark)a('Велимир',3,'Приняла его метку.');
+ if(f.arthur_healed)a('Артур',4,'Перевязала ему раны.');
+ if(f.scapegoat)a('Максименко',4,'Отдала его туману вместо себя.');
+ if(f.trial_won)a('Староста Демьян',4,'Разоблачила его на суде.');
+ if(f.feared)a('Староста Демьян',1,'Показала ему свой страх.');
+ return D};
+const final=st=>{const base=middle(st),f=st.flags||{};
+ /* status in the dossier: ok / dead / betray */
+ if(f.gor_dead||f.gor_killed_art){base[1][2]='dead';base[1][1]=f.gor_killed_art?'кузнец · убит Артуром в волчьем обличье':'кузнец · погиб на вилах у Кати на руках'}
+ if(f.scapegoat){base[4][2]='betray';base[4][3]=-80;base[4][1]='скоморох · отдан туману вместо ведуньи'}
+ if(f.burned){base[3][1]='опоссум-фамильяр · остался один'}
+ if(f.out_cast){base[0][2]='betray';base[0][1]='перевозчик · ревность и фиолетовый свет'}
+ if(f.trial_won||f.ring_win){base[7][1]='староста Скуфьина · носил в себе Изнанку'}
+ if(f.out_lost||f.out_cast)base[0][3]=Math.min(base[0][3],10);
+ const END=f.out_full||f.out_partial||f.out_lost||f.out_cast||f.out_burned;
+ if(END){
+  if(base[0][2]==='ok')base[0][1]=f.out_lost?'перевозчик · вспомнил не всё':'перевозчик · держал вёсла до конца';
+  base[2][1]=f.vel_mark?'слепой гусляр · оставил на Кате свою метку':'слепой гусляр · ушёл в лес до рассвета';
+  if(!f.burned)base[3][1]='опоссум-фамильяр · притворился мёртвым на прощание';
+  if(!f.scapegoat)base[4][1]='скоморох · сложил про Катю новую байку';
+  base[5][1]='эхо Сергея Воробьёва · дописал летопись до последней строки';
+  base[6][1]=f.found_at_body?'отец Дуняши · так и не простил Катю':'отец Дуняши · узнал, кто забрал дочь';
+  base[7][2]='dead';base[7][1]='староста Скуфьина · Мара ушла из него, и он умер';
+ }
+ return base};
+const firstCast=base;return {cast:(ch===4?final:ch>=2?middle:base)(st),facts:facts(st,ch,ch===4),decisions:decisions(st)};
+}
+if(slot===7){
+const A={"pt":{"dot":"hozyain-pt_dot.ed9b19b0.webp","sam":"hozyain-pt_sam.0ca36925.webp","dug":"hozyain-pt_dug.f52948fc.webp","kes":"hozyain-pt_kes.a91e244d.webp","mal":"hozyain-pt_mal.c9bd84e0.webp","aga":"hozyain-pt_aga.24079637.webp","kat":"hozyain-pt_kat.93cdfe70.webp","ver":"hozyain-pt_ver.c10b4a10.webp","mor":"hozyain-pt_mor.b6570505.webp","art":"hozyain-pt_art.5febca6d.webp","ser":"hozyain-pt_ser.71317775.webp","noa":"hozyain-pt_noa.bde7b2a5.webp","vin":"hozyain-pt_vin.2f2dd770.webp","luk":"hozyain-pt_luk.d4aa602c.webp","nat":"hozyain-pt_nat.6bd51e5b.webp"},"sp":{"aga":{"neutral":"hozyain-sp_aga_neutral.161bf722.webp"},"art":{"neutral":"hozyain-sp_art_neutral.223baed7.webp"},"dot":{"neutral":"hozyain-sp_dot_neutral.bebd8180.webp"},"dug":{"neutral":"hozyain-sp_dug_angry.8441f697.webp"},"kat":{"neutral":"hozyain-sp_kat_neutral.5be5e0ad.webp"},"kav":{"neutral":"hozyain-sp_kav_neutral.641c24d7.webp"},"kes":{"neutral":"hozyain-sp_kes_neutral.b9dd5c22.webp"},"luk":{"neutral":"hozyain-sp_luk_neutral.44226dd5.webp"},"mal":{"neutral":"hozyain-sp_mal_neutral.fbf62ff8.webp"},"mor":{"neutral":"hozyain-sp_mor_neutral.3ed881c4.webp"},"nat":{"neutral":"hozyain-sp_nat_neutral.73e608c0.webp"},"noa":{"neutral":"hozyain-sp_noa_neutral.e1bc87c2.webp"},"obr":{"neutral":"hozyain-sp_obr_neutral.cfd5e4bb.webp"},"sam":{"neutral":"hozyain-sp_sam_neutral.5612ec44.webp"},"ser":{"neutral":"hozyain-sp_ser_neutral.5e340b94.webp"},"ver":{"neutral":"hozyain-sp_ver_neutral.78bb910e.webp"},"vin":{"neutral":"hozyain-sp_vin_neutral.a0878c90.webp"},"wid":{"neutral":"hozyain-sp_wid_neutral.57c52625.webp"}},"ui":{}};
+const base=st=>{const p=st.pts||{},f=st.flags||{},c=v=>Math.max(-100,Math.min(100,Math.round(v)));
+ const ph=(k,e)=>((A.pt||{})[k])||((A.sp||{})[k]||{})[e]||((A.sp||{})[k]||{}).neutral||'';
+ const R=[
+  ['Винсент Кейн','напарник Полины, детектив','ok',c(35+(p.A||0)*12),Math.min(100,(p.A||0)*10),'vin'],
+  ['Лука Морелли','сын дона Морелли','ok',c(-5+(p.B||0)*12),Math.min(100,(p.B||0)*10),'luk'],
+  ['Серёга-фильмы','журналист «Курьера», расследует Хозяина','ok',c(10+(f.SER||0)*12),Math.min(100,Math.max(0,(p.C||0)*10)),'ser'],
+  ['Артур-киномеханик','киномеханик «Рекса» · эхо','ok',c(10+(f.ART||0)*15),null,'art'],
+  ['Наташа','хозяйка «Красной лампы»','ok',30,null,'nat'],
+  ['Капитан Ной Бэрроу','катер «Чайка»','ok',f.noa_broke?10:-10,null,'noa'],
+  ['Мэллоу','управляющий «Рекса»','ok',-30,null,'mal']
+ ];
+R.push(['Капитан Дуган','начальник отдела убийств','ok',-10,null,'dug'],['Дотти','билетёрша «Рекса»','ok',25,null,'dot'],['Сэм','швейцар «Рекса»','ok',20,null,'sam']);
+ if(f.know_kes)R.push(['Кеша','читает шифры Сестёр','ok',0,null,'kes']);
+ if(f.know_aga)R.push(['Мать Агата','глава Сестёр','ok',-30,null,'aga']);
+ if(f.met_mor)R.push(['Доктор Эллиот Морроу','психиатр','ok',20,null,'mor']);
+ if(f.met_ver)R.push(['Вера «Ножницы»','из Сестёр','ok',-20,null,'ver']);
+ return R.map(r=>[r[0],r[1],r[2],r[3],r[4],ph(r[5],'neutral'),(A.pt||{})[r[5]]?20:6,(A.pt||{})[r[5]]?100:260])};
+const final=st=>{const base=firstCast(st),f=st.flags||{};const row=k=>base.find(r=>r[0].indexOf(k)>=0);
+ const s=row('Серёга');if(s){if(f.ser_dead){s[2]='dead';s[1]='журналист «Курьера» · погиб в ночь печати'}else if(f.ser_betray){s[2]='betray';s[1]='журналист · плёнку сожгла Полина'}else if(f.ser_remember){s[1]='журналист «Курьера» · якорь, вспомнил портал';s[3]=Math.max(s[3],80)}}
+ const v=row('Винсент');if(v&&f.vin_lied&&!f.end_vin){v[3]=Math.min(v[3],20)}
+ const a=row('Артур-');if(a&&f.art_cleared){a[1]='киномеханик · оправдан'}
+ const add=(n,r,k,st2,rel)=>{if(!row(n))base.push([n,r,st2,rel,null,((A.pt||{})[k])||((A.sp||{})[k]||{}).neutral||'',(A.pt||{})[k]?20:6,(A.pt||{})[k]?100:260])};
+ add('Доктор Эллиот Морроу',f.mor_arrested?'психиатр · Хозяин, арестован':'психиатр управления','mor','ok',-60);
+ add('Вера «Ножницы»',f.ver_forgiven?'двойник · прощена':f.ver_jailed?'двойник · под судом':f.ver_gone?'двойник · уехала':'двойник Полины','ver','ok',f.ver_forgiven?20:-40);
+ return base};
+const firstCast=base;return {cast:(ch===4?final:base)(st)};
+}
+}
+function repairDossiers(progress){
+ let changed=false;
+ for(const slot of [0,1,7]){
+  const story=progress.stories?.[slot];
+  if(!story)continue;
+  const missingCast=!story.cast?.length;
+  if(!missingCast&&(slot===7||story.facts)&&(slot!==1||story.decisions))continue;
+  const ch=[4,3,2,1].find(n=>story['ch'+n]);
+  if(!ch)continue;
+  const state=story['ch'+ch];
+  if(!state.pts||!state.flags)continue;
+  const fields=legacySummary(slot,ch,{...state,mind:state.mind||story.mind});
+  for(const [key,value] of Object.entries(fields)){
+   if(key==='cast'?missingCast:story[key]==null){story[key]=value;changed=true}
+  }
+ }
+ return changed;
+}
+try{if(repairDossiers(PR))localStorage.setItem('sboi_progress',JSON.stringify(PR))}catch(e){console.warn('Досье',e)}
 const CAST={},STATS={};
 Object.keys(PR.stories).forEach(i=>{const st=PR.stories[i];if(st.cast&&st.cast.length)CAST[i]=st.cast;if(st.stats){const x=st.stats;STATS[i]=[x.choices||0,(x.qteOk||0)+' из '+(x.qteAll||0),x.saved||0,fmtMin(x.minutes||0)]}});
 const sel={dossier:'all',board:'all',ties:'all',stats:'all',gallery:'all'};
@@ -775,6 +933,14 @@ function chips(zone,allowAll){
   return '<div class="chips" data-zone="'+zone+'">'+(allowAll?`<button data-pick="all" aria-pressed="${cur==='all'}">Все истории</button>`:'')+STORIES.map((s,i)=>`<button data-pick="${i}" aria-pressed="${cur===i}">${esc(s[0])}</button>`).join('')+'</div>';
 }
 const empty=i=>`<div class="note" style="padding:14px 0">«${esc(STORIES[i][0])}» ещё не начата. Здесь появятся данные, когда вы её пройдёте.</div>`;
+const elsiPortrait='elsi-portrait.jpg';
+function elsiRelation(){
+ return `<div class="grp">Лаборатория</div>
+ <button type="button" class="sbtn" data-elsi-tie style="height:auto;gap:12px;padding:12px;text-align:left;white-space:normal">
+ <img src="${elsiPortrait}" alt="" width="68" height="68" style="border-radius:50%;object-fit:cover;flex:none">
+ <span style="flex:1;line-height:1.45"><b>Элси · напарница</b><br>Считает тебя своей. Особенно ту руку, которой ты её гладишь.<br><small>Открыть досье →</small></span></button>`;
+}
+$('shB').addEventListener('click',e=>{if(e.target.closest('[data-elsi-tie]'))openElsi()});
 function relRow(r){
   const[n,role,stt,att,rom]=r;
   const ini=n.split(/[\s-]+/).map(w=>w[0]).join('').slice(0,2);
@@ -801,7 +967,7 @@ function body(id){
   if(id==='ties'){
     const one=i=>CAST[i]?CAST[i].map(relRow).join(''):empty(i);
     const h=s==='all'?Object.keys(CAST).map(i=>`<div class="grp">${esc(STORIES[i][0])} · ${esc(STORIES[i][1])}</div>`+one(+i)).join(''):one(s);
-    return chips('ties',true)+'<div class="legend"><span><i style="border-color:#5fbf7f"></i>жив</span><span><i style="border-color:#e8c25a"></i>предан</span><span><i style="border-color:#e05555"></i>мёртв</span><span>верхняя шкала: отношение (центр нейтрально, вправо лучше)</span><span>нижняя: романтика</span></div>'+(Object.keys(CAST).length||s!=='all'?h:'<div class="note" style="padding:14px 0">Здесь появятся герои историй и то, как они к вам относятся.</div>');
+    return chips('ties',true)+(s==='all'?elsiRelation():'')+'<div class="legend"><span><i style="border-color:#5fbf7f"></i>жив</span><span><i style="border-color:#e8c25a"></i>предан</span><span><i style="border-color:#e05555"></i>мёртв</span><span>верхняя шкала: отношение (центр нейтрально, вправо лучше)</span><span>нижняя: романтика</span></div>'+(Object.keys(CAST).length||s!=='all'?h:'<div class="note" style="padding:14px 0">Здесь появятся герои историй и то, как они к вам относятся.</div>');
   }
   if(id==='stats'){
     const rows=v=>[['Выборов сделано',v[0]],['QTE успешно',v[1]],['Спасено пропавших',v[2]],['Время в истории',v[3]]].map(r=>`<div class="rowi"><span>${r[0]}</span><small>${r[1]}</small></div>`).join('');
@@ -820,15 +986,41 @@ function body(id){
     const own=s==='all'?'<div class="rowi"><span>Улики на доске</span><small>'+Object.keys(PR.clueBook||{}).length+'</small></div>':(CAST[s]?'<div class="rowi"><span>Улики из этой истории</span><small>'+Object.values(PR.clueBook||{}).filter(c=>c.s===s).length+'</small></div>':empty(s));
     return chips('board',true)+own+'<div class="rowi"><span>Узел 1 · Вспышка</span><small>после 3 историй</small></div><div class="rowi"><span>Узел 2 · За минуту до</span><small>после 6 историй</small></div><div class="rowi"><span>Узел 3 · Кто был в лаборатории</span><small>после 9 историй</small></div>';
   }
-  if(id==='gallery')return '<div class="grp">Музыка Элси</div><button class="sbtn" data-lc-song="0">♪ Ты не бойся ночи</button><button class="sbtn" data-lc-song="1">♪ Кто пчёлок уважает</button><button class="sbtn" data-lc-song="2">♪ Уютное кафе</button><div class="grp">Аркадный автомат</div><button class="sbtn" data-march>Цифровая роза · 8 марта</button>'+ARC.map(a=>`<button class="sbtn" data-arc="${a[0]}"><span>${a[1]}</span><small>${a[2]}</small></button>`).join('')+chips('gallery',true)+'<div class="cards">'+ARTS.map((a,i)=>a.img&&artOwned(i)?`<button class="artc" data-art="${i}"><img alt="" src="${a.th}"></button>`:`<button class="lock" data-buy="${i}" aria-disabled="${!a.img}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Арт ${i+1}<b>${a.c} алмазов</b></button>`).join('')+'</div>'+(((PS(1).chapter||1)>=2||DONE(1))?'<div class="grp">Морок · мини-игры</div>'+[['QTE «Донеси огонь»',0],['QTE «Искры на крышу»',1],['Мини-игра «Расклад»',2]].map(([n,i])=>`<button class="sbtn" data-mini="morok#mini=${i}"><span>${n}</span><small>сыграть ещё раз</small></button>`).join(''):'<div class="rowi"><span>Мини-игры</span><small>откроются после первой главы</small></div>')+'<div class="note">Алмазы даются за успешные QTE. За них открываются бонусные арты.</div>';
+  if(id==='gallery')return '<div class="grp">Музыка Элси</div><button class="sbtn" data-lc-song="0">♪ Ты не бойся ночи</button><button class="sbtn" data-lc-song="1">♪ Кто пчёлок уважает</button><button class="sbtn" data-lc-song="2">♪ Уютное кафе</button><div class="grp">Аркадный автомат</div><button class="sbtn" data-march>Цифровая роза · 8 марта</button>'+ARC.map(a=>`<button class="sbtn" data-arc="${a[0]}"><span>${a[1]}</span><small>${a[2]}</small></button>`).join('')+'<div class="grp">Бонусные арты</div>'+chips('gallery',true)+'<div id="galleryContent">'+galleryContent(s)+'</div>'+'<div class="note">Алмазы даются за успешные QTE. За них открываются бонусные арты.</div>';
 }
-const ARTS=[{c:3,img:'art-1.9e5b7d6c.webp',th:'art-1t.da756dc9.webp',t:'Тронный зал'},{c:3},{c:5},{c:5},{c:8},{c:8}];
+function galleryContent(s){return galleryCards(s)+((s==='all'||s===1)?(((PS(1).chapter||1)>=2||DONE(1))?'<div class="grp">Морок · мини-игры</div>'+[['QTE «Донеси огонь»',0],['QTE «Искры на крышу»',1],['Мини-игра «Расклад»',2]].map(([n,i])=>`<button class="sbtn" data-mini="morok#mini=${i}"><span>${n}</span><small>сыграть ещё раз</small></button>`).join(''):'<div class="rowi"><span>Мини-игры</span><small>откроются после первой главы</small></div>'):'')}
+const ARTS=[{c:3,img:'art-1.9e5b7d6c.webp',th:'art-1t.da756dc9.webp',t:'Тронный зал'},{c:3,img:'art-bar.webp',th:'art-bar-t.webp',t:'Лондонский бар'},{c:5,img:'art-alfredo.webp',th:'art-alfredo-t.webp',t:'Альфредо'}];
+// IDs in PR.arts are permanent. Each shelf lists IDs in display order.
+const artShelves=[[0,1],[2]];
+const shelfSize=6;
+function galleryCards(selected){
+ const all=selected==='all';
+ return STORIES.map(([title],story)=>{
+  if(!all&&selected!==story)return '';
+  const ids=artShelves[story]||[];
+  if(all&&!ids.length)return '';
+  const count=ids.filter(artOwned).length;
+  const cards=ids.map(i=>{
+   const a=ARTS[i],name=esc(a.t);
+   if(artOwned(i))return `<button class="artc" data-art="${i}"><img alt="${name}" src="${a.th}"></button>`;
+   return `<button class="lock" data-buy="${i}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${name}<b>${a.c} ${a.c===3?'алмаза':'алмазов'}</b></button>`;
+  });
+  if(!all)while(cards.length<shelfSize)cards.push('<span class="lock">Скоро</span>');
+  return `<div class="rowi"><span>${esc(title)}</span><small>Открыто ${count} из ${shelfSize}</small></div><div class="cards" data-shelf="${story}">${cards.join('')}</div>`;
+ }).join('');
+}
 function artOwned(i){return (PR.arts||[]).includes(i)}
 function artBuy(i){const a=ARTS[i];if(!a||!a.img||artOwned(i))return;let o={};try{o=JSON.parse(localStorage.getItem('sboi_progress')||'{}')}catch(e){}
  const have=o.diamonds||0;if(have<a.c){window.lcLow90?.();toastH('Нужно '+a.c+' алмазов, у вас '+have);return}
  o.diamonds=have-a.c;o.arts=Array.from(new Set((o.arts||[]).concat(i)));try{localStorage.setItem('sboi_progress',JSON.stringify(o))}catch(e){}
  PR.diamonds=o.diamonds;PR.arts=o.arts;document.getElementById('gemN').textContent=PR.diamonds;open('gallery');artView(i)}
 function artView(i){const a=ARTS[i];$('vT').textContent=a.t||('Арт '+(i+1));$('vS').textContent='Бонусный арт';$('vBody').innerHTML='<div class="artv"><img alt="" src="'+a.img+'"></div>';close();$('viewer').classList.add('on')}
+try{
+ if(sessionStorage.getItem('vybros-code-loaded')){
+  sessionStorage.removeItem('vybros-code-loaded');
+  window.addEventListener('load',()=>toastH('Сохранение загружено.'),{once:true});
+ }
+}catch{}
 function toastH(s){let e=document.getElementById('htoast');if(!e){e=document.createElement('div');e.id='htoast';document.body.appendChild(e)}e.textContent=s;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
 let openId=null;
 function open(id){
@@ -838,7 +1030,7 @@ function open(id){
   $('sheet').style.minHeight='';openId=id;const z=Z.find(q=>q.id===id);$('shT').textContent=z.name;$('shS').textContent=z.sub;
   $('shB').innerHTML=body(id);$('sheet').classList.add('on');$('scrim').classList.add('on');
 }
-$('shB').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const shEl=$('sheet');shEl.style.minHeight=shEl.offsetHeight+'px';const zone=b.parentElement.dataset.zone;sel[zone]=b.dataset.pick==='all'?'all':+b.dataset.pick;const sc=b.parentElement.scrollLeft;$('shB').innerHTML=body(openId);const c=$('shB').querySelector('.chips');if(c)c.scrollLeft=sc});
+$('shB').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const shEl=$('sheet');shEl.style.minHeight=shEl.offsetHeight+'px';const zone=b.parentElement.dataset.zone;sel[zone]=b.dataset.pick==='all'?'all':+b.dataset.pick;if(zone==='gallery'){b.parentElement.querySelectorAll('[data-pick]').forEach(el=>el.setAttribute('aria-pressed',el===b));$('galleryContent').innerHTML=galleryContent(sel.gallery);return}const sc=b.parentElement.scrollLeft;$('shB').innerHTML=body(openId);const c=$('shB').querySelector('.chips');if(c)c.scrollLeft=sc});
 function close(){$('sheet').classList.remove('on');$('scrim').classList.remove('on')}
 $('close').onclick=close;$('scrim').onclick=close;
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
@@ -1035,8 +1227,9 @@ function pStain(n,stt){const h=hs(n+'p');
 let dSel='all',dList=[],dIdx=0;
 function dossiers(){const out=[];Object.keys(CAST).forEach(i=>CAST[i].forEach(r=>out.push({s:+i,r})));return dSel==='all'?out:out.filter(d=>d.s===dSel)}
 function drawDrawer(){
-  dList=dossiers();$('dCount').textContent=(dList.length+(dSel==='all'?REAL.length:0))+' папок';
-  const realH=(dSel==='all'||dSel==='real')?`<div class="plate red">Особый отдел · пропавшие</div>`+REAL.map((g,i)=>`<button class="fold real" data-r="${i}" style="z-index:${i+1}"><span class="tab" style="left:${(i%3)*27}%">наши ребята</span><span class="bk">${fStain(g.n,'ok',i)}</span><span class="lab"><span class="nm"><span class="no">ОСОБОЕ ДЕЛО № ${String(i+1).padStart(2,'0')}</span><b>${esc(g.n)}</b></span><span class="stamp lost">пропал</span></span>${g.pen?`<span class="pen">${esc(g.pen)}</span>`:''}</button>`).join('')+'<div style="height:30px"></div>':'';
+  dList=dossiers();$('dCount').textContent=(dList.length+(dSel==='all'?REAL.length+1:0))+' папок';
+  const lcFolder=dSel==='all'?`<div class="plate">Лаборатория</div><button class="fold" data-elsi-folder><span class="tab">Объект LC</span><span class="bk"></span><span class="lab"><span class="nm"><span class="no">ЛАБОРАТОРИЯ · LC</span><b>Элси</b></span></span></button><div style="height:30px"></div>`:'';
+  const realH=lcFolder+((dSel==='all'||dSel==='real')?`<div class="plate red">Особый отдел · пропавшие</div>`+REAL.map((g,i)=>`<button class="fold real" data-r="${i}" style="z-index:${i+1}"><span class="tab" style="left:${(i%3)*27}%">наши ребята</span><span class="bk">${fStain(g.n,'ok',i)}</span><span class="lab"><span class="nm"><span class="no">ОСОБОЕ ДЕЛО № ${String(i+1).padStart(2,'0')}</span><b>${esc(g.n)}</b></span><span class="stamp lost">пропал</span></span>${g.pen?`<span class="pen">${esc(g.pen)}</span>`:''}</button>`).join('')+'<div style="height:30px"></div>':'');
   if(dSel==='real'){$('dCount').textContent=REAL.length+' папок';$('drawer').innerHTML=realH;return}
   $('drawer').innerHTML=realH+(dList.length?`<div class="plate">Картотека · дела № 01–${String(dList.length).padStart(2,'0')}</div>`+dList.map((d,k)=>{const[n,role,stt]=d.r;const tabL=(k%3)*27;
     return `<button class="fold" data-k="${k}" style="z-index:${k+1}"><span class="tab" style="left:${tabL}%">${esc(STORIES[d.s][0])}</span><span class="bk">${fStain(n,stt,k)}</span>${(PEN[n]||{}).f?`<span class="pen${(PEN[n]||{}).r?' red':''}">${(PEN[n]).f}</span>`:''}<span class="lab"><span class="nm"><span class="no">ДЕЛО № ${CASE(k)} · ${esc(role)}</span><b>${esc(n)}</b></span><span class="stamp ${stt}">${stt==='ok'?'жив':stt==='dead'?'мёртв':'предан'}</span></span></button>`}).join('')
@@ -1061,7 +1254,19 @@ function openFolder(k){
 }
 function dots(i){$('ofPrev').disabled=i<=0;$('ofNext').disabled=i>=2;$('dots').innerHTML=[0,1,2].map(j=>`<i class="${j===i?'on':''}"></i>`).join('')}
 $('pages').addEventListener('scroll',()=>{const p=$('pages');dots(Math.round(p.scrollLeft/p.clientWidth))},{passive:true});
-$('drawer').onclick=e=>{const r=e.target.closest('[data-r]');if(r){openReal(+r.dataset.r);return}const b=e.target.closest('[data-k]');if(b)openFolder(+b.dataset.k)};
+function openElsi(){
+ $('ofT').textContent='Элси';$('ofS').textContent='Лаборатория · Объект LC';
+ const notes=["LC — Элси", "Объект неизвестного происхождения, обнаруженный после предыдущего запуска портала. Предположительно представляет собой сгусток межпространственной энергии, обладающий зачатками сознания.", "Проявляет любопытство, способность к подражанию и эмоциональным реакциям. Агрессии к сотрудникам не наблюдалось.", "Было принято решение оставить объект в лаборатории.", "Примечание: убедительная просьба не кормить её кристаллами. Повторять эксперимент мы не намерены."];
+ const sheets=[
+  [notes[0],notes[1],'На вопрос «Кто здесь главный?» увеличилась вдвое. Вопрос снят.'],
+  ['Полевые наблюдения','При осмотре улик принимает форму лупы. Увеличивает в основном собственные глаза.','При виде арта превращается в звезду. Сходство с собой считает очевидным.','Если быстро переключать экраны, превращается в вопросительные знаки. На этом этапе у вас с ней обычно один и тот же вопрос.'],
+  ['Служебная записка',notes[3],notes[4],'При выдаче кристаллов просьба пересчитывать их до и после контакта с объектом. Жалобный взгляд за подпись не принимается.']
+ ];
+ $('pages').innerHTML=sheets.map(([title,...lines],i)=>
+  `<div class="page"><h4>${esc(title)}</h4>${i===0?`<img style="display:block;width:100%;max-height:34vh;object-fit:contain;background:#000" src="${elsiPortrait}" alt="Элси">`:''}<div class="notes">${lines.map(t=>'<p>'+esc(t)+'</p>').join('')}</div><span class="sheetno">лист ${i+1} / 3</span></div>`).join('');
+ $('openf').classList.add('on');$('pages').scrollLeft=0;dots(0);
+}
+$('drawer').onclick=e=>{if(e.target.closest('[data-elsi-folder]')){openElsi();return}const r=e.target.closest('[data-r]');if(r){openReal(+r.dataset.r);return}const b=e.target.closest('[data-k]');if(b)openFolder(+b.dataset.k)};
 function openReal(i){const g=REAL[i];const no='О-'+String(i+1).padStart(2,'0');
   $('ofT').textContent=g.n;$('ofS').textContent='Особое дело № '+String(i+1).padStart(2,'0')+' · пропал';
   const li=a=>a.map(x=>`<p class="hand"><small>+</small>${esc(x)}</p>`).join('');
@@ -1152,6 +1357,10 @@ function setBody(){const S=getS();const sw=(k,b,i)=>`<div class="str"><span clas
   <button type="button" class="sbtn" style="width:100%;justify-content:center;border-color:var(--gold)" data-act="apply-settings">Применить настройки</button>
   <div class="sgrp"><div class="sgl">Файлы игры</div><div class="fsbox" id="fsBox">${fsHTML(null,'sbtn')}</div></div>
   <div class="sgrp" style="border:0"><div class="sgl">Сохранение</div>
+    <button class="sbtn" data-act="file-out">Сохранить в файл</button>
+    <button class="sbtn" data-act="file-in">Загрузить из файла</button>
+    <input id="saveInput" type="file" accept=".json,application/json" hidden>
+    <p class="sgh" id="fileNotice" role="status">Файл содержит прогресс, покупки и настройки. Его можно передать на другое устройство.</p>
     <button class="sbtn" data-act="copy"><span>Скопировать сохранение</span><small>код в буфер</small></button>
     ${saveMsg?`<p class="sgh">${saveMsg}</p>`:''}
     <button class="sbtn" data-act="load"><span>Загрузить сохранение</span><small>вставить код</small></button>
@@ -1159,13 +1368,73 @@ function setBody(){const S=getS();const sw=(k,b,i)=>`<div class="str"><span clas
     ${conf?`<div class="sconf"><p>Начать сюжет заново? Прогресс всех историй, отношения и улики сотрутся. Настройки и алмазы останутся.</p><div class="row"><button class="sbtn danger" data-act="reset-yes">Да, заново</button><button class="sbtn" data-act="reset-no">Отмена</button></div></div>`:`<button class="sbtn danger" data-act="reset"><span>Начать сюжет заново</span><small>с пролога</small></button>`}
   </div>`}
 function reSet(){const sc=$('shB').scrollTop;$('shB').innerHTML=setBody();$('shB').scrollTop=sc}
+function fileState(){
+ const data={};
+ for(let i=0;i<localStorage.length;i++){
+  const k=localStorage.key(i);
+  if(k.startsWith('sboi_')&&k!=='sboi_installed')data[k]=localStorage.getItem(k);
+ }
+ return data;
+}
+function saveNotice(text){
+ const note=$('fileNotice');if(note)note.textContent=text;
+}
+function exportGame(){
+ const data=fileState(),date=new Date().toISOString();
+ const body=JSON.stringify({format:'Vybros',version:1,date,data,check:svH(JSON.stringify(data))});
+ const file=new File([body],'Vybros-'+date.slice(0,19).replace(/:/g,'-')+'.json',{type:'application/json'});
+ const download=()=>{
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(file);link.download=file.name;
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  saveNotice('Проверьте папку загрузок. Файл '+file.name);
+ };
+ if(navigator.canShare?.({files:[file]})){
+  navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')download()});
+ }else download();
+}
+function parseGame(text){
+ const o=JSON.parse(text),d=o.data;
+ if(o.format!=='Vybros'||o.version!==1||!d||Array.isArray(d)||typeof d!=='object'||
+   !Object.keys(d).length||o.check!==svH(JSON.stringify(d))||!Number.isFinite(Date.parse(o.date)))throw Error();
+ for(const [k,v] of Object.entries(d)){
+  if(!/^sboi_[a-zA-Z0-9_-]+$/.test(k)||k==='sboi_installed'||typeof v!=='string')throw Error();
+  if(/^sboi_(progress|settings|[a-z]+_ch\d+(_snap)?)$/.test(k)){
+   const a=JSON.parse(v);
+   if(!a||typeof a!=='object'||Array.isArray(a))throw Error();
+   if(k==='sboi_progress'&&((a.arts&&!Array.isArray(a.arts))||(a.diamonds!=null&&!Number.isFinite(a.diamonds))))throw Error();
+  }
+ }
+ return o;
+}
+async function importGame(file){
+ let o;
+ try{if(file.size>32*1024*1024)throw Error();o=parseGame(await file.text())}
+ catch{saveNotice('Файл повреждён или не подходит. Прогресс сохранён.');return}
+ if(!confirm('Загрузить сохранение от '+new Date(o.date).toLocaleString('ru-RU')+'? Текущий прогресс, покупки и настройки будут заменены. Загружайте только файлы из надёжного источника.'))return;
+ const prev=fileState();
+ function replaceState(data){
+  for(const k of Object.keys(fileState()))localStorage.removeItem(k);
+  for(const [k,v] of Object.entries(data))localStorage.setItem(k,v);
+ }
+ try{replaceState(o.data)}
+ catch{replaceState(prev);saveNotice('Не хватило места. Возвращено прежнее сохранение.');return}
+ if(parent===window)location.reload();
+ else parent.postMessage('sboi:file-loaded',location.origin);
+}
+$('shB').addEventListener('change',e=>{
+ if(e.target.id!=='saveInput')return;
+ const file=e.target.files[0];e.target.value='';
+ if(file)importGame(file);
+});
 function saveObj(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('sboi_'))o[k]=localStorage.getItem(k)}}catch(e){}return o}
 function saveCode(){return 'SBOI1-'+btoa(unescape(encodeURIComponent(JSON.stringify(saveObj()))))}
 const b64u={enc:u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
  dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}};
 async function saveCode2(){if(typeof CompressionStream==='undefined')return saveCode();
  const o=saveObj();Object.keys(o).forEach(k=>{if(/_snap$/.test(k))delete o[k]});
- try{const P=JSON.parse(o.sboi_progress||'{}');Object.values(P.stories||{}).forEach(x=>{delete x.cast;delete x.facts;delete x.decisions;delete x.mind});
+ try{const P=JSON.parse(o.sboi_progress||'{}');
   if(P.clueBook){const cb={};Object.keys(P.clueBook).forEach(id=>{const c=P.clueBook[id];cb[id]={s:c.s,t:c.t}});P.clueBook=cb}o.sboi_progress=JSON.stringify(P)}catch(e){}
  Object.keys(o).forEach(k=>{if(/^sboi_[a-z]+$/.test(k)&&k!=='sboi_progress'&&k!=='sboi_settings'&&k!=='sboi_prologue'){try{const v=JSON.parse(o[k]);if(v&&v.st){delete v.st.clueInfo;o[k]=JSON.stringify(v)}}catch(e){}}});
  const st=new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));const buf=new Uint8Array(await new Response(st).arrayBuffer());return 'SBOI3-'+u14.enc(buf)}
@@ -1207,7 +1476,7 @@ async function saveCode4(){if(typeof CompressionStream==='undefined')return save
  const o=saveObj();Object.keys(o).forEach(k=>{if(/_snap$/.test(k))delete o[k]});
  const D=await svDict(o),known=new Set(D.keys()),out={};
  Object.keys(o).forEach(k=>{let v;try{v=JSON.parse(o[k])}catch(e){out[k.slice(5)]={$r:o[k]};return}
-  if(v&&v.st){delete v.st.clueInfo;if(o[k+'_done']&&Array.isArray(v.st.path))v.st.path=[]}if(k==='sboi_progress'&&v&&v.clueBook)svClueEnc(D,v.clueBook);if(k==='sboi_progress'&&v&&v.stories)Object.values(v.stories).forEach(x=>{if(x){delete x.cast;delete x.facts;delete x.decisions}});
+  if(v&&v.st){delete v.st.clueInfo;if(o[k+'_done']&&Array.isArray(v.st.path))v.st.path=[]}if(k==='sboi_progress'&&v&&v.clueBook)svClueEnc(D,v.clueBook);if(k==='sboi_progress'){out.progress=v;return}
   out[k.slice(5)]=svWalk(v,s=>{if(s.length<8)return s;const h=svH(s);return known.has(h)&&D.get(h)===s?'\u0001'+h:s})});
  const out2=svDelta(out);const st=new Blob([JSON.stringify(out2)]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'SBOI4-'+a7.enc(new Uint8Array(await new Response(st).arrayBuffer()))}
 async function readCode4(v){const st=new Blob([a7.dec(v)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));const j=svUndelta(JSON.parse(await new Response(st).text()));
@@ -1221,11 +1490,43 @@ $('shB').addEventListener('click',e=>{if(openId!=='settings')return;const S=getS
   const fb=e.target.closest('[data-fs]');if(fb){fsRun(fb.dataset.fs,$('fsBox'),'sbtn');return}
   const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
   if(act==='apply-settings'){putS(S);if(pw)drawPortal();close();return}
+  if(act==='file-out'){try{exportGame()}catch{saveNotice('Не удалось создать файл. Попробуйте скопировать код.')}return}
+  if(act==='file-in'){$('saveInput').click();return}
   if(act==='copy'){const pr=saveCode4();const done=c=>{saveMsg='Код скопирован ('+c.length+' знаков). Сохраните его в заметках.';reSet()};const fail=c=>{saveMsg='Не удалось скопировать автоматически. Код: '+c;reSet()};
     try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){navigator.clipboard.write([new ClipboardItem({'text/plain':pr.then(c=>new Blob([c],{type:'text/plain'}))})]).then(()=>pr.then(done),()=>pr.then(c=>navigator.clipboard.writeText(c).then(()=>done(c),()=>fail(c))))}
      else pr.then(c=>navigator.clipboard.writeText(c).then(()=>done(c),()=>fail(c)))}catch(err){pr.then(fail)}}
   if(act==='load'){saveOpen=!saveOpen;reSet()}
-  if(act==='apply'){const v=($('scode')||{}).value||'';readCode(v).then(o=>{try{const cb=(JSON.parse(o.sboi_progress||'{}').clueBook)||{};Object.keys(o).forEach(k=>{if(/^sboi_[a-z]+(_ch\d+)?$/.test(k)){try{const v=JSON.parse(o[k]);if(v&&v.st&&v.st.clues&&!v.st.clueInfo){v.st.clueInfo={};v.st.clues.forEach(id=>{if(cb[id])v.st.clueInfo[id]={t:cb[id].t,b:cb[id].b||''}});o[k]=JSON.stringify(v)}}catch(e){}}})}catch(e){}Object.keys(o).forEach(k=>{if(k.startsWith('sboi_'))localStorage.setItem(k,o[k])});saveOpen=false;saveMsg='Сохранение загружено.';putS(getS());reSet()}).catch(()=>{saveMsg='Код не подошёл. Проверьте, что он скопирован целиком, начиная с SBOI.';reSet()})}
+  if(act==='apply'){
+    const v=$('scode').value;
+    a.disabled=true;
+    readCode(v).then(o=>{
+      const keys=Object.keys(o).filter(k=>k.startsWith('sboi_')&&k!=='sboi_installed');
+      if(!keys.length||keys.some(k=>typeof o[k]!=='string'))throw Error();
+      const progress=JSON.parse(o.sboi_progress??'{}');
+      if(!progress||typeof progress!=='object'||Array.isArray(progress))throw Error();
+      const cb=progress.clueBook||{};
+      for(const k of keys){
+        if(!/^sboi_[a-z]+(_ch\d+)?$/.test(k))continue;
+        let item;
+        try{item=JSON.parse(o[k])}catch{continue}
+        const st=item?.st;
+        if(!Array.isArray(st?.clues)||st.clueInfo)continue;
+        st.clueInfo={};
+        for(const id of st.clues)if(cb[id])st.clueInfo[id]={t:cb[id].t,b:cb[id].b||''};
+        o[k]=JSON.stringify(item);
+      }
+      const before=keys.map(k=>[k,localStorage.getItem(k)]);
+      try{for(const k of keys)localStorage.setItem(k,o[k])}
+      catch{
+        for(const [k] of before)localStorage.removeItem(k);
+        for(const [k,val] of before)if(val!==null)localStorage.setItem(k,val);
+        saveMsg='Не удалось записать сохранение. Проверьте свободное место.';reSet();return;
+      }
+      try{sessionStorage.setItem('vybros-code-loaded','1')}catch{}
+      if(parent!==window)parent.postMessage('sboi:settings',location.origin);
+      location.reload();
+    }).catch(()=>{saveMsg='Код не подошёл. Проверьте, что он скопирован целиком, начиная с SBOI.';reSet()});
+  }
   if(act==='reset'){conf=true;reSet()}
   if(act==='reset-no'){conf=null;reSet()}
   if(act==='reset-yes'){conf=null;try{const ks=['sboi_prologue','sboi_progress'];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&/^sboi_(morok|whitechapel|obet|patient|zvezda|podval|gavan|hozyain|zoloto)/.test(k))ks.push(k)}ks.forEach(k=>localStorage.removeItem(k))}catch(err){}close();try{parent.postMessage('sboi:restart','*')}catch(err){}}
@@ -1253,16 +1554,16 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{center
 .room.dead #portal{opacity:.28;filter:grayscale(.7) brightness(.6);animation:pdFl 3.2s steps(1) infinite}
 .room.dead #bolts{display:none}
 @keyframes pdFl{0%,100%{opacity:.28}47%{opacity:.12}49%{opacity:.34}52%{opacity:.18}}
-#pAsk{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(3,2,8,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#pAsk{box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 16px) 0 calc(env(safe-area-inset-bottom,0px) + 16px);position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(3,2,8,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #pAsk.on{display:flex}
-#pAsk .bx{width:min(340px,86vw);padding:22px 20px 18px;border:1px solid rgba(168,85,247,.45);border-radius:14px;background:linear-gradient(#120c1f,#07050c);box-shadow:0 0 40px rgba(168,85,247,.25);text-align:center;color:#e8dcff;font-family:'PT Mono',monospace}
+#pAsk .power-card{box-sizing:border-box;max-height:100%;overflow:auto;width:min(340px,86vw);padding:22px 20px 18px;border:1px solid rgba(168,85,247,.45);border-radius:14px;background:linear-gradient(#120c1f,#07050c);box-shadow:0 0 40px rgba(168,85,247,.25);text-align:center;color:#e8dcff;font-family:'PT Mono',monospace}
 #pAsk h3{margin:0 0 8px;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#ff5a6a}
 #pAsk p{margin:0 0 16px;font-size:14px;line-height:1.5;color:#cbbbe6}
 #pAsk button{display:block;width:100%;margin-top:8px;padding:12px;border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
 #pAsk .go{border:1px solid #a855f7;background:rgba(88,40,140,.6);color:#fff}
 #pAsk .no{border:1px solid rgba(255,255,255,.12);background:none;color:#a99}
 </style>
-<div id="pAsk" role="dialog" aria-label="Портал обесточен"><div class="bx"><h3>Портал обесточен</h3><p>Цепь питания разорвана. Без неё портал не откроется.</p><button class="go">Восстановить питание</button><button class="no">Позже</button></div></div>
+<div id="pAsk" role="dialog" aria-label="Портал обесточен"><div class="power-card"><h3>Портал обесточен</h3><p>Цепь питания разорвана. Без неё портал не откроется.</p><button class="go">Восстановить питание</button><button class="no">Позже</button></div></div>
 <script>
 function PDEAD(){try{return localStorage.getItem('sboi_prologue')==='hub'}catch(e){return false}}
 function powerAsk(){document.getElementById('pAsk').classList.add('on')}
